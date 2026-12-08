@@ -20,7 +20,7 @@ import com.s4m.jee.school.web.util.WebSupport;
 public class AuthFilter implements Filter {
 
     private static final Set<String> PUBLIC_PATHS = Set.of(
-            "/", "/index.jsp", "/login", "/register");
+            "/", "/index.jsp", "/login", "/register", "/docs");
 
     private static final Set<String> ADMIN_ONLY_PATHS = Set.of(
             "/students/new", "/students/edit", "/students/delete",
@@ -75,7 +75,8 @@ public class AuthFilter implements Filter {
     }
 
     private static boolean isPublic(String path) {
-        return PUBLIC_PATHS.contains(path) || path.startsWith("/assets/");
+        return PUBLIC_PATHS.contains(path) || path.startsWith("/assets/")
+                || path.equals("/javadoc") || path.startsWith("/javadoc/");
     }
 
     private static boolean isAdminOnly(String path) {
@@ -100,6 +101,9 @@ public class AuthFilter implements Filter {
         }
         if (path.startsWith("/admin")) {
             return "admin";
+        }
+        if (path.startsWith("/docs") || path.startsWith("/javadoc")) {
+            return "docs";
         }
         return "home";
     }

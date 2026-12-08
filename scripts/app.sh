@@ -26,12 +26,28 @@ build() {
   javac --release 17 -encoding UTF-8 -d "$app/WEB-INF/classes" @.runtime/core-sources.txt
   javac --release 17 -encoding UTF-8 -cp "$app/WEB-INF/classes:$CATALINA_HOME/lib/servlet-api.jar" -d "$app/WEB-INF/classes" @.runtime/web-sources.txt
 
+  generate_javadoc "$app/javadoc"
+
   local demo="$CATALINA_BASE/webapps/demo"
   rm -rf "$demo"
   mkdir -p "$demo/WEB-INF/classes"
   cp -R demo/src/main/webapp/. "$demo/"
   find demo/src/main/java -name '*.java' | sort > .runtime/demo-sources.txt
   javac --release 17 -encoding UTF-8 -cp "$CATALINA_HOME/lib/servlet-api.jar" -d "$demo/WEB-INF/classes" @.runtime/demo-sources.txt
+}
+
+generate_javadoc() {
+  local target="${1:-$CATALINA_BASE/webapps/school/javadoc}"
+  command -v javadoc >/dev/null || { echo 'JDK javadoc tool is required.' >&2; exit 1; }
+  rm -rf "$target"
+  mkdir -p "$target"
+  javadoc -quiet -d "$target" \
+    -encoding UTF-8 -charset UTF-8 -docencoding UTF-8 \
+    -sourcepath core/src/main/java:web/src/main/java \
+    -cp "$CATALINA_HOME/lib/servlet-api.jar" \
+    -subpackages com.s4m.jee.school \
+    -windowtitle "School Management - Javadoc" \
+    -doctitle "School Management · Java EE API Documentation"
 }
 
 package_war() {
@@ -46,8 +62,9 @@ package_war() {
 
 case "${1:-start}" in
   build) build ;;
+  javadoc) generate_javadoc; echo "Javadoc generated in $CATALINA_BASE/webapps/school/javadoc/" ;;
   package) package_war ;;
   start) load_database_env; build; echo 'Application: http://localhost:8080/school/'; exec bash "$CATALINA_HOME/bin/catalina.sh" run ;;
   stop) exec bash "$CATALINA_HOME/bin/catalina.sh" stop ;;
-  *) echo 'Usage: bash scripts/app.sh [build|package|start|stop]' >&2; exit 1 ;;
+  *) echo 'Usage: bash scripts/app.sh [build|javadoc|package|start|stop]' >&2; exit 1 ;;
 esac

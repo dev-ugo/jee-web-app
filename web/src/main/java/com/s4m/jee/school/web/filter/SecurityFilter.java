@@ -38,16 +38,23 @@ public class SecurityFilter implements Filter {
         HttpServletResponse response = (HttpServletResponse) outgoing;
         request.setCharacterEncoding("UTF-8");
 
-        response.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self'; "
-                + "img-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; "
-                + "frame-ancestors 'none'; form-action 'self'");
-        response.setHeader("X-Content-Type-Options", "nosniff");
-        response.setHeader("X-Frame-Options", "DENY");
-        response.setHeader("Referrer-Policy", "same-origin");
-        response.setHeader("Cache-Control", "no-store");
-
         String path = request.getServletPath();
-        boolean isStaticAsset = path != null && path.startsWith("/assets/");
+        boolean isJavadoc = path != null && (path.equals("/javadoc") || path.startsWith("/javadoc/"));
+        boolean isStaticAsset = (path != null && path.startsWith("/assets/")) || isJavadoc;
+
+        if (isJavadoc) {
+            response.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+                    + "img-src 'self' data:; script-src 'self' 'unsafe-inline'; object-src 'none'; "
+                    + "base-uri 'self'; frame-ancestors 'self'; form-action 'self'");
+        } else {
+            response.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self'; "
+                    + "img-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; "
+                    + "frame-ancestors 'none'; form-action 'self'");
+        }
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        response.setHeader("X-Frame-Options", isJavadoc ? "SAMEORIGIN" : "DENY");
+        response.setHeader("Referrer-Policy", "same-origin");
+        response.setHeader("Cache-Control", isStaticAsset ? "public, max-age=300" : "no-store");
 
         if ("POST".equals(request.getMethod())) {
             HttpSession session = request.getSession(false);

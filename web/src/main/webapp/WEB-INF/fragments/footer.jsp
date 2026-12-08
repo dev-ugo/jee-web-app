@@ -10,6 +10,8 @@
         · Last visit: <c:out value="${lastVisit}" />
       </c:if>
       · Profile: <code><c:out value="${applicationScope.appProfile}" /></code>
+      · <a href="${pageContext.request.contextPath}/docs">Docs</a>
+      · <a href="${pageContext.request.contextPath}/javadoc/index.html" target="_blank" rel="noopener">Javadoc</a>
     </div>
     <c:if test="${not empty sessionScope.currentUser}">
       <form class="inline-form" action="${pageContext.request.contextPath}/preferences" method="POST">

@@ -18,6 +18,7 @@
           <a href="${pageContext.request.contextPath}/admin" class="nav-admin ${activeNav == 'admin' ? 'active' : ''}">Admin</a>
         </c:if>
       </c:if>
+      <a href="${pageContext.request.contextPath}/docs" class="${activeNav == 'docs' ? 'active' : ''}">Docs</a>
     </nav>
 
     <div class="user-area">
