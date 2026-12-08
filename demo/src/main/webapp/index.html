@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Servlet Demo</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 40px 20px;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #e0eafc, #cfdef3);
+            color: #263238;
+        }
+        .container { max-width: 750px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 35px; }
+        header h1 { color: #2457a7; font-size: 32px; margin-bottom: 10px; }
+        header p { color: #607080; font-size: 16px; }
+        form {
+            background-color: white;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-radius: 15px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            border-left: 5px solid #3976d2;
+        }
+        h2 { color: #2457a7; font-size: 21px; margin-top: 0; margin-bottom: 20px; }
+        label { display: block; margin-bottom: 10px; font-weight: bold; }
+        input[type="email"] {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0 18px;
+            border: 1px solid #ccd5e0;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+        .options { display: flex; flex-wrap: wrap; gap: 15px; margin: 15px 0 20px; }
+        .options label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 16px;
+            background: #f2f6fc;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 0;
+        }
+        input[type="submit"] {
+            background: #3976d2;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        input[type="submit"]:hover { background: #2457a7; }
+        footer { text-align: center; margin-top: 35px; color: #607080; font-size: 13px; }
+        footer a { color: #2457a7; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Welcome!</h1>
+            <p>Interactive Java EE Servlet demonstration</p>
+        </header>
+
+        <form method="post" action="hello">
+            <h2>Email Address</h2>
+            <label for="email">Enter your email:</label>
+            <input type="email" id="email" name="email" placeholder="example@domain.com" required>
+            <input type="submit" value="Submit">
+        </form>
+
+        <form method="post" action="hello">
+            <h2>Computer</h2>
+            <p>Which computer(s) do you use?</p>
+            <div class="options">
+                <label><input type="checkbox" name="computer" value="Mac"> Mac</label>
+                <label><input type="checkbox" name="computer" value="PC"> PC</label>
+            </div>
+            <input type="submit" value="Submit">
+        </form>
+
+        <form method="post" action="hello">
+            <h2>Distribution Media</h2>
+            <p>Which media format do you prefer?</p>
+            <div class="options">
+                <label><input type="radio" name="media" value="USB" required> USB Drive</label>
+                <label><input type="radio" name="media" value="DVD"> DVD</label>
+            </div>
+            <input type="submit" value="Submit">
+        </form>
+
+        <footer>
+            <p><a href="https://www.skills4mind.com" target="_blank" rel="noopener">www.skills4mind.com</a></p>
+        </footer>
+    </div>
+</body>
+</html>

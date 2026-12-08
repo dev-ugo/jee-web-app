@@ -1,29 +1,29 @@
-# Architecture de l'application — Gestion Scolarité (Java EE)
+# Application Architecture — School Management (Java EE)
 
-L'application suit une **architecture MVC en couches** stricte avec séparation des responsabilités par interfaces (`Controller → Service → Repository/DAO → Base MariaDB`), sans logique métier dans les vues JSP.
+The application follows a strict **layered MVC architecture** decoupled via interfaces (`Controller → Service → Repository/DAO → MariaDB`), with zero business logic or scriptlets in JSP views.
 
-## Vue d'ensemble
+## Overview
 
 ```mermaid
 flowchart TB
-    browser["Navigateur Web"]
+    browser["Web Browser"]
 
-    subgraph tomcat["Apache Tomcat 9 · /student-web"]
+    subgraph tomcat["Apache Tomcat 9 · /school"]
         direction TB
-        subgraph filters["Filtres transversaux (web.xml)"]
+        subgraph filters["Cross-Cutting Filters (web.xml)"]
             sec["SecurityFilter<br/>CSP, CSRF, Cookies"]
             auth["AuthFilter<br/>HttpSession & RBAC ADMIN/USER"]
         end
 
-        subgraph web["student-web · Couche Présentation (MVC)"]
-            ctrl["Contrôleurs @WebServlet<br/>Auth, Student, Chambre, Livre, UV, Inscrit, Admin"]
-            views["Vues JSP (WEB-INF/views)<br/>100% JSTL / EL · PRG"]
+        subgraph web["web/ · Presentation Layer (MVC)"]
+            ctrl["@WebServlet Controllers<br/>Auth, Student, Room, Book, Course, Enrollment, Admin"]
+            views["JSP Views (WEB-INF/views/*)<br/>100% JSTL / EL · PRG"]
         end
 
-        subgraph core["student-core · Métier & Persistance"]
-            svc["Services métier (interfaces + impls)<br/>Validation, capacités, cascades, PBKDF2"]
-            dao["Repositories (interfaces + JDBC)<br/>PreparedStatement & transactions"]
-            conn["DatabaseConnection & Initializer"]
+        subgraph core["core/ · Business & Persistence Layer"]
+            svc["Services (Interfaces + Impls)<br/>Validation, Capacity, Cascades, PBKDF2"]
+            dao["Repositories (Interfaces + Jdbc*Dao)<br/>PreparedStatement & Transactions"]
+            conn["DatabaseConnection & DatabaseInitializer"]
         end
 
         sec --> auth --> ctrl
@@ -31,45 +31,45 @@ flowchart TB
         ctrl -->|Forward / PRG Redirect| views
     end
 
-    db[("MariaDB 10.11 · Base ecole<br/>chambre, eleve, livre, livre_historique,<br/>uv, inscrit, utilisateur")]
+    db[("MariaDB 10.11 · school<br/>rooms, students, books, book_loans,<br/>courses, enrollments, users")]
 
     browser -->|HTTP/HTTPS| sec
     conn <-->|JDBC| db
     views -->|HTML / CSV| browser
 ```
 
-## Modèle relationnel & Cascades
+## Relational Model & Cascades
 
 ```mermaid
 erDiagram
-    CHAMBRE ||--o{ ELEVE : "no (ON UPDATE CASCADE / ON DELETE SET NULL)"
-    ELEVE ||--o{ LIVRE : "eleve_num (ON UPDATE CASCADE / ON DELETE SET NULL)"
-    LIVRE ||--o{ LIVRE_HISTORIQUE : "cote (ON UPDATE CASCADE / ON DELETE CASCADE)"
-    ELEVE ||--o{ LIVRE_HISTORIQUE : "eleve_num (ON UPDATE CASCADE / ON DELETE SET NULL)"
-    ELEVE ||--o{ INSCRIT : "eleve_num (ON UPDATE CASCADE / ON DELETE CASCADE)"
-    UV ||--o{ INSCRIT : "code (ON UPDATE CASCADE / ON DELETE CASCADE)"
+    ROOMS ||--o{ STUDENTS : "room_number (ON UPDATE CASCADE / ON DELETE SET NULL)"
+    STUDENTS ||--o{ BOOKS : "borrower_number (ON UPDATE CASCADE / ON DELETE SET NULL)"
+    BOOKS ||--o{ BOOK_LOANS : "book_call_number (ON UPDATE CASCADE / ON DELETE CASCADE)"
+    STUDENTS ||--o{ BOOK_LOANS : "student_number (ON UPDATE CASCADE / ON DELETE SET NULL)"
+    STUDENTS ||--o{ ENROLLMENTS : "student_number (ON UPDATE CASCADE / ON DELETE CASCADE)"
+    COURSES ||--o{ ENROLLMENTS : "course_code (ON UPDATE CASCADE / ON DELETE CASCADE)"
 ```
 
-## Routes principales (`/student-web`)
+## Main Routes (`/school`)
 
-| Domaine | Routes | Accès |
+| Area | Routes | Access |
 | --- | --- | --- |
-| **Public / Auth** | `/`, `/login`, `/register`, `/logout`, `/preferences` | Public (sauf `/logout`, `/preferences` authentifiés) |
-| **Élèves** | `GET /students`, `/students/detail`, `/students/search` | `USER`, `ADMIN` |
-| **Élèves (écriture)** | `/students/new`, `/students/edit`, `/students/update`, `/students/delete` | `ADMIN` uniquement |
-| **Chambres** | `GET /chambres`, `/chambres/detail` | `USER`, `ADMIN` |
-| **Chambres (écriture)** | `/chambres/new`, `/chambres/edit`, `/chambres/delete`, `/chambres/assign`, `/chambres/release` | `ADMIN` uniquement |
-| **Livres** | `GET /livres`, `/livres/detail`, `POST /livres/borrow`, `/livres/return` | `USER`, `ADMIN` |
-| **Livres (catalogue)** | `/livres/new`, `/livres/edit`, `/livres/delete` | `ADMIN` uniquement |
-| **UV** | `GET /uvs`, `/uvs/detail` | `USER`, `ADMIN` |
-| **UV (écriture)** | `/uvs/new`, `/uvs/edit`, `/uvs/delete` | `ADMIN` uniquement |
-| **Inscriptions** | `GET /inscrits` | `USER`, `ADMIN` |
-| **Inscriptions (écriture)** | `/inscrits/new`, `/inscrits/edit`, `/inscrits/delete` | `ADMIN` uniquement |
-| **Administration** | `/admin`, `/admin/users*`, `/admin/cascade`, `/admin/export` | `ADMIN` uniquement |
+| **Public / Auth** | `/`, `/login`, `/register`, `/logout`, `/preferences` | Public (`/logout`, `/preferences` authenticated) |
+| **Students (read)** | `GET /students`, `/students/detail`, `/students/search` | `USER`, `ADMIN` |
+| **Students (write)** | `/students/new`, `/students/edit`, `/students/delete` | `ADMIN` only |
+| **Rooms (read)** | `GET /rooms`, `/rooms/detail` | `USER`, `ADMIN` |
+| **Rooms (write)** | `/rooms/new`, `/rooms/edit`, `/rooms/delete`, `/rooms/assign`, `/rooms/release` | `ADMIN` only |
+| **Books (loans)** | `GET /books`, `/books/detail`, `POST /books/borrow`, `/books/return` | `USER`, `ADMIN` |
+| **Books (catalog)** | `/books/new`, `/books/edit`, `/books/delete` | `ADMIN` only |
+| **Courses (read)** | `GET /courses`, `/courses/detail` | `USER`, `ADMIN` |
+| **Courses (write)** | `/courses/new`, `/courses/edit`, `/courses/delete` | `ADMIN` only |
+| **Enrollments (read)** | `GET /enrollments` | `USER`, `ADMIN` |
+| **Enrollments (write)** | `/enrollments/new`, `/enrollments/edit`, `/enrollments/delete` | `ADMIN` only |
+| **Administration** | `/admin`, `/admin/users*`, `/admin/cascade`, `/admin/export` | `ADMIN` only |
 
-## Cycle d'interaction (PRG)
+## Request & PRG Lifecycle
 
-1. Toutes les mutations (`POST`) valident le jeton CSRF en session (`SecurityFilter`) et les droits d'accès (`AuthFilter`).
-2. En cas de succès, le contrôleur stocke un message flash en session (incluant le rapport de cascade si applicable) et renvoie un `302 Redirect` (Post-Redirect-Get) afin d'éliminer tout risque de double soumission lors d'un rafraîchissement.
-3. En cas d'erreur de validation métier (`BusinessException`), la requête est transmise en `forward` au formulaire en conservant les valeurs saisies et en affichant un message clair.
-4. Les erreurs HTTP (`400`, `403`, `404`, `405`, `500`) et exceptions imprévues sont interceptées via `web.xml` vers `WEB-INF/views/error.jsp` sans exposer de trace interne.
+1. Every mutation (`POST`) validates the session CSRF token (`SecurityFilter`) and user permissions (`AuthFilter`).
+2. On success, the controller stores a one-time flash message in session (including any cascade impact summary) and sends an HTTP `302 Redirect` (Post-Redirect-Get) to prevent accidental duplicate form submissions on refresh.
+3. On business validation failure (`BusinessException`), the controller forwards back to the form view with user inputs preserved and a clear error message.
+4. HTTP errors (`400`, `403`, `404`, `405`, `500`) and unhandled exceptions are routed via `web.xml` to `/WEB-INF/views/error.jsp` without leaking internal stack traces.

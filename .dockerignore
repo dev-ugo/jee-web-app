@@ -8,6 +8,6 @@
 .codex
 **/build
 **/bin
-!Servers/apache-tomcat-9.0.123/bin
-!Servers/apache-tomcat-9.0.123/bin/**
+!server/tomcat/bin
+!server/tomcat/bin/**
 **/.DS_Store

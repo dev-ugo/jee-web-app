@@ -1,5 +1,5 @@
-# Configuration Docker Compose dediee a la mise en production
-# Usage : docker compose -f compose.prod.yaml up -d --build --wait
+# Production Docker Compose configuration
+# Usage: docker compose -f compose.prod.yaml up -d --build --wait
 services:
   app:
     build: .
@@ -7,8 +7,8 @@ services:
     ports:
       - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8080}:8080"
     environment:
-      DB_URL: ${DB_URL:-jdbc:mysql://db:3306/ecole?useUnicode=true&characterEncoding=UTF-8}
-      DB_USER: ${DB_USER:-ecole}
+      DB_URL: ${DB_URL:-jdbc:mysql://db:3306/school?useUnicode=true&characterEncoding=UTF-8}
+      DB_USER: ${DB_USER:-school}
       DB_PASSWORD: ${DB_PASSWORD:?Configure DB_PASSWORD in .env}
       APP_PROFILE: prod
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
@@ -25,7 +25,7 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/student-web/"]
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/school/"]
       interval: 10s
       timeout: 5s
       retries: 15
@@ -33,12 +33,12 @@ services:
     image: mariadb:10.11
     restart: unless-stopped
     environment:
-      MARIADB_DATABASE: ecole
-      MARIADB_USER: ${DB_USER:-ecole}
+      MARIADB_DATABASE: school
+      MARIADB_USER: ${DB_USER:-school}
       MARIADB_PASSWORD: ${DB_PASSWORD:?Configure DB_PASSWORD in .env}
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Configure DB_ROOT_PASSWORD in .env}
     volumes:
-      - ecole-db-prod:/var/lib/mysql
+      - school-db-prod:/var/lib/mysql
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
@@ -46,4 +46,4 @@ services:
       timeout: 5s
       retries: 15
 volumes:
-  ecole-db-prod:
+  school-db-prod:

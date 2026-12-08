@@ -1,99 +1,96 @@
-# Gestion Scolarité — Projet Java EE (DEV9)
+# School Management — Java EE Web Application
 
-Application web **Java EE** complète de gestion d'un établissement scolaire : **Élèves**, **Chambres**, **Livres & historique d'emprunts**, **Unités de Valeur (UV)**, **Inscriptions & notes**, **Authentification par rôles (Session & Cookies)**, **Mode Cascade** et **Interface Administrateur**.
+A **Java EE** web application for managing school operations: **Students**, **Residence Rooms**, **Library Books & Loan History**, **Courses**, **Enrollments & Grades**, **Role-Based Authentication (Sessions & Cookies)**, **Cascade Mode**, and an **Admin Dashboard**.
 
-- Architecture détaillée : [ARCHITECTURE.md](ARCHITECTURE.md)
-- Guide complet de mise en production : [DEPLOYMENT.md](DEPLOYMENT.md)
-
----
-
-## Fonctionnalités principales
-
-- **Élèves** : CRUD complet, recherche multicritères, filtre par chambre, tri, fiche complète (chambre, livres empruntés, UV suivies et moyenne générale calculée), renommage et suppression en cascade.
-- **Chambres** : CRUD complet, gestion de la capacité et taux d'occupation, affectation / transfert / libération d'élèves sans dépassement de capacité ni double affectation, cascade `ON UPDATE CASCADE` / `ON DELETE SET NULL`.
-- **Livres (Bibliothèque)** : CRUD complet, indicateur clair *Disponible* / *Emprunté*, emprunt atomique empêchant tout double emprunt simultané, retour, historique persistant des prêts (`livre_historique`).
-- **Unités de Valeur (UV)** : CRUD complet (code, intitulé, volume horaire, crédits ECTS, capacité, responsable), liste des inscrits d'une UV et liens bidirectionnels avec les élèves.
-- **Inscriptions (`Inscrit`)** : inscription élève-UV avec contrôle des doublons et de la capacité, saisie des notes /20, statuts (`INSCRIT`, `VALIDE`, `AJOURNE`, `ANNULE`), filtres combinés et annulation.
-- **Sessions & Cookies** :
-  - Connexion / inscription / déconnexion sécurisée (`HttpSession`, hachage PBKDF2-HMAC-SHA256, rotation d'ID de session, invalidation complète au logout, timeout 30 min).
-  - Cookies `HttpOnly` + `SameSite=Strict` : mémorisation de l'identifiant (`ecole_remember_user`, 7 jours), date de dernière visite (`ecole_last_visit`, 30 jours) et préférence de densité d'affichage Standard / Compact (`ecole_density`, 30 jours).
-- **Mode Cascade & Intégrité référentielle** :
-  - Contraintes InnoDB `ON UPDATE CASCADE`, `ON DELETE CASCADE`, `ON DELETE SET NULL` combinées à la couche métier Java (`CascadeType`, `CascadeReport`).
-  - Renommage de clé primaire propagé en cascade directement depuis l'interface, avec rapport détaillé du nombre d'entités impactées.
-  - Page dédiée `/admin/cascade` affichant un audit d'intégrité en temps réel (0 orphelin, 0 surcapacité).
-- **Interface Administrateur (`/admin`)** :
-  - Tableau de bord généralisé sur l'ensemble des 6 tables, taux d'occupation, remplissage des UV, derniers mouvements de bibliothèque.
-  - Gestion des comptes utilisateurs et des rôles (`ADMIN` / `USER`) avec protection du dernier administrateur actif.
-  - Séparation stricte des droits (`AuthFilter` : redirection login pour anonymes, HTTP `403` pour les utilisateurs standards sur les routes admin).
-  - Exports CSV protégés contre l'injection de formules pour toutes les entités.
+- Detailed architecture: [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ---
 
-## Démarrage rapide (Docker)
+## Key Features
 
-Prérequis : **Docker** et **Docker Compose** (ports `8080` et `8889` disponibles).
+- **Students**: Full CRUD, multi-criteria search, room filtering, sorting, complete student profile (assigned room, borrowed books, course enrollments, and computed grade average), plus cascade renames and deletes.
+- **Rooms**: Full CRUD, capacity and occupancy tracking, student assignment / transfer / release without exceeding capacity or duplicating assignments, and `ON UPDATE CASCADE` / `ON DELETE SET NULL` rules.
+- **Library Books**: Full CRUD, live *Available* / *Borrowed* status, atomic borrowing preventing concurrent double-loans, returns, and persistent loan history (`book_loans`).
+- **Courses**: Full CRUD (code, title, hours, ECTS credits, capacity, coordinator), course roster, and bidirectional links with student profiles.
+- **Enrollments**: Student-course enrollment with duplicate and capacity checks, grading out of 20, statuses (`ENROLLED`, `PASSED`, `FAILED`, `CANCELLED`), combined filters, and unenrollment.
+- **Sessions & Cookies**:
+  - Secure sign-in, registration, and sign-out (`HttpSession`, PBKDF2-HMAC-SHA256 hashing, session ID rotation on login, full session invalidation on logout, 30-minute timeout).
+  - `HttpOnly` + `SameSite=Strict` cookies: username memory (`school_remember_user`, 7 days), last-visit timestamp (`school_last_visit`, 30 days), display density preference (`school_density`, 30 days), and preferred sort (`school_sort`, 30 days).
+- **Cascade Mode & Referential Integrity**:
+  - InnoDB foreign key rules (`ON UPDATE CASCADE`, `ON DELETE CASCADE`, `ON DELETE SET NULL`) paired with Java business-layer reporting (`CascadeType`, `CascadeReport`).
+  - Live primary-key renaming propagated in cascade directly from edit forms with an affected-record summary.
+  - Dedicated `/admin/cascade` audit page displaying real-time orphan and over-capacity counters.
+- **Admin Area (`/admin`)**:
+  - Global dashboard across all entities, room occupancy, course fill rates, and recent library activity.
+  - User account and role management (`ADMIN` / `USER`) with protection against removing or disabling the last active administrator.
+  - Strict access control via `AuthFilter` (anonymous redirect to `/login`, HTTP `403` for standard users on admin routes).
+  - Formula-safe CSV exports for every entity.
+
+---
+
+## Quick Start (Docker)
+
+Prerequisites: **Docker** and **Docker Compose** (ports `8080` and `8889` available).
 
 ```bash
 cp .env.example .env
-# Renseigner DB_PASSWORD et DB_ROOT_PASSWORD dans .env
+# Set DB_PASSWORD and DB_ROOT_PASSWORD in .env
 docker compose up -d --build --wait
 ```
 
-Ouvrir **http://localhost:8080/student-web/** (démo Servlet : http://localhost:8080/servlet-demo/).
+Open **http://localhost:8080/school/** (Servlet demo: http://localhost:8080/demo/).
 
-### Comptes de démonstration (environnement `dev`)
+### Demo Accounts (`dev` profile)
 
-| Rôle | Identifiant | Mot de passe | Droits |
+| Role | Username | Password | Permissions |
 | --- | --- | --- | --- |
-| **Administrateur** | `admin` | `Admin123!` | CRUD global, cascades, tableau de bord `/admin`, gestion des comptes, exports CSV |
-| **Utilisateur standard** | `user` | `User123!` | Consultation, recherche, emprunt / retour de livres, préférences cookies (accès `/admin` interdit → 403) |
+| **Administrator** | `admin` | `Admin123!` | Full CRUD, cascades, `/admin` dashboard, user management, CSV exports |
+| **Standard User** | `user` | `User123!` | Read access, search, book borrow/return, cookie preferences (`/admin` returns 403) |
 
-Pour arrêter sans perdre les données :
+Stop without deleting database data:
 ```bash
 docker compose down
 ```
 
 ---
 
-## Architecture & Organisation des sources
+## Project Structure
 
-Dépendance stricte à sens unique : `student-web` → `student-core` (le cœur métier ne dépend d'aucune API Servlet).
+Strict one-way dependency: `web/` → `core/` (`core/` compiles with zero Servlet API dependencies).
 
-- `student-core/src/main/java/com/s4m/jee/studentmanagement/`
-  - `domain/` : `Student`, `Chambre`, `Livre`, `UV`, `Inscrit`, `EmpruntHistorique`, `User`, `Role`, `StudentDetail`, `DashboardStats`, `CascadeType`, `CascadeRule`, `CascadeReport`, `IntegrityAuditReport`.
-  - `persistence/` : interfaces DAO (`GenericDao`, `StudentRepository`, `ChambreRepository`, `LivreRepository`, `UvRepository`, `InscritRepository`, `UserRepository`) et implémentations JDBC paramétrées (`Jdbc*Dao`, `StudentDao`, `IntegrityAuditDao`, `DatabaseConnection`, `DatabaseInitializer`).
-  - `service/` : interfaces et implémentations métier (`StudentService`, `ChambreService`, `LivreService`, `UvService`, `InscritService`, `AuthService`, `DashboardService`, `ServiceRegistry`, `BusinessException`).
-  - `security/` : `PasswordHasher` (PBKDF2WithHmacSHA256 + sel aléatoire + comparaison en temps constant).
-  - `result/` : `OperationStatus`, `StudentResult`, `StudentListResult`.
-- `student-web/src/main/java/com/s4m/jee/studentmanagement/web/`
-  - `filter/` : `SecurityFilter` (CSP, en-têtes, CSRF, cookies) et `AuthFilter` (sessions, RBAC).
-  - `controller/` : `AuthController`, `StudentController`, `ChambreController`, `LivreController`, `UvController`, `InscritController`, `AdminController`.
-  - `listener/` : `AppBootstrapListener` (initialisation idempotente BDD + profil).
-  - `util/` : `WebSupport` (PRG, flash, cookies, parsing).
-- `student-web/src/main/webapp/` : pages JSP 100 % JSTL/EL (sans scriptlets ni JS inline), `WEB-INF/web.xml` avec pages d'erreurs `400/403/404/405/500`.
-- `database/schema.sql` : schéma InnoDB complet avec clés étrangères cascade et jeu de données initial.
+```text
+.
+├── core/         # Domain entities, JDBC repositories, PBKDF2 security, business services, tests
+├── web/          # Servlet controllers, SecurityFilter & AuthFilter, JSP views, CSS/assets
+├── demo/         # Standalone HelloServlet demonstration and XSS regression test
+├── database/     # InnoDB schema with cascade constraints and demo seed data (schema.sql)
+├── lib/          # MySQL/MariaDB JDBC driver
+├── scripts/      # Local build, WAR packaging, run, and test scripts
+└── server/       # Embedded Apache Tomcat 9 runtime
+```
 
 ---
 
-## Développement local, Packaging WAR, Javadoc et Tests
+## Local Development, WAR Packaging, Javadoc & Tests
 
 ```bash
-# Compiler les applications (JDK 17+)
+# Build core, web, and demo modules (JDK 17+)
 bash scripts/app.sh build
 
-# Générer les archives WAR déployables (.runtime/dist/student-web.war)
+# Package deployable WAR archives (.runtime/dist/school.war, .runtime/dist/demo.war)
 bash scripts/app.sh package
 
-# Lancer Tomcat localement (avec .env configuré)
+# Run Tomcat locally (requires .env)
 bash scripts/app.sh start
 
-# Exécuter les tests unitaires (hors-ligne) + tests d'intégration JDBC & cascades
+# Run offline unit tests + servlet XSS test + MariaDB JDBC/cascade integration tests
 bash scripts/test.sh
 
-# Générer la Javadoc complète sans avertissement
+# Run offline tests only (no database required)
+UNIT_ONLY=1 bash scripts/test.sh
+
+# Generate warning-free Javadoc
 javadoc -quiet -Xdoclint:all -d .runtime/javadoc \
-  -classpath Servers/apache-tomcat-9.0.123/lib/servlet-api.jar \
+  -classpath server/tomcat/lib/servlet-api.jar \
   @.runtime/sources.txt @.runtime/demo-sources.txt
 ```
-
-Pour la mise en production (Docker `compose.prod.yaml`, WAR Tomcat, reverse proxy Nginx TLS, sauvegardes), consulter **[DEPLOYMENT.md](DEPLOYMENT.md)**.
