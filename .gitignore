@@ -4,6 +4,10 @@
 **/build/
 **/bin/
 .DS_Store
+*:Zone.Identifier
+Fiche_evaluation_*.xlsx
+dist/
+*.war
 .env.*
 !.env.example
 .aws/

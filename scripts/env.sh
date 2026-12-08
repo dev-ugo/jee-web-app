@@ -11,8 +11,8 @@ load_database_env() {
   while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line%$'\r'}"
     [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
-    if [[ ! "$line" =~ ^(DB_URL|DB_USER|DB_PASSWORD|DB_ROOT_PASSWORD)=(.*)$ ]]; then
-      echo 'Ligne .env invalide : seules les affectations DB_* documentees sont acceptees.' >&2
+    if [[ ! "$line" =~ ^(DB_URL|DB_USER|DB_PASSWORD|DB_ROOT_PASSWORD|APP_PROFILE|COOKIE_SECURE|APP_PORT|APP_BIND_ADDRESS|ADMIN_INITIAL_PASSWORD|USER_INITIAL_PASSWORD)=(.*)$ ]]; then
+      echo 'Ligne .env invalide : seules les cles documentees dans .env.example sont acceptees.' >&2
       return 1
     fi
     key="${BASH_REMATCH[1]}"
